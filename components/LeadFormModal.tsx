@@ -13,6 +13,7 @@ interface LeadFormModalProps {
 }
 
 const COURSES = [
+  "College Internship",
   "GEN AI",
   "Prompt Engineering",
   "AIoT",
@@ -28,7 +29,9 @@ const COURSES = [
   "Data Analytics",
   "Data Science & AI",
   "Digital Marketing",
-  "Software Testing"
+  "Software Testing",
+  "UI/UX",
+  "Cloud Computing & DevOps"
 ];
 
 const LeadFormModal: React.FC<LeadFormModalProps> = ({ isOpen, onClose, onSubmit, initialData, title, currentUserRole, branches }) => {

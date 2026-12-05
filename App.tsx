@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Lead, User, DashboardCounts, LeadStats, LeadGroup, LeadGroupMember, ReferralGroup, ReferralGroupMember, normalizeLeadSource, expandSourceAliases } from './types';
 import { apiService } from './services/api';
+import { getSocket } from './services/socket';
 import { Icons } from './components/Icons';
 import LeadFormModal from './components/LeadFormModal';
 import LeadDetails from './components/LeadDetails';
@@ -533,37 +534,55 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    const ws = new WebSocket('wss://nonveracious-conveniently-jacques.ngrok-free.dev/ws');
+    const socket = getSocket();
+    if (!socket) return;
 
-    ws.onmessage = async (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === 'new_user' && data.user) {
-          let freshLead = normalizeLead(data.user);
+    const handleLeadUpsert = async (data: { lead?: any }) => {
+      if (!data?.lead) return;
+      let freshLead = normalizeLead(data.lead);
 
-          if (!freshLead.assignedto && currentUser?.role === 'admin' && autoAssignRef.current) {
-            try {
-              const res = await apiService.triggerAutoAssign(freshLead._id);
-              if (res.success && res.lead) {
-                freshLead = normalizeLead(res.lead);
-              }
-            } catch (e) {
-              console.error('Failed to trigger auto-assign for external lead:', e);
-            }
+      // Counsellors ("user" role) should only see leads assigned to them
+      if (currentUser?.role === 'user' && freshLead.assignedto !== currentUser.username) {
+        return;
+      }
+
+      if (!freshLead.assignedto && currentUser?.role === 'admin' && autoAssignRef.current) {
+        try {
+          const res = await apiService.triggerAutoAssign(freshLead._id);
+          if (res.success && res.lead) {
+            freshLead = normalizeLead(res.lead);
           }
-
-          setLeads(prev => {
-            const exists = prev.some(l => l._id === freshLead._id);
-            if (exists) {
-              return prev.map(l => l._id === freshLead._id ? freshLead : l);
-            }
-            return prev;
-          });
+        } catch (e) {
+          console.error('Failed to trigger auto-assign for external lead:', e);
         }
-      } catch (e) { console.error('WS Error:', e); }
+      }
+
+      const pipelineLower = (freshLead.pipeline || '').toLowerCase();
+      const isTerminal =
+        pipelineLower === 'enrolled' ||
+        pipelineLower === 'looking for job' ||
+        pipelineLower === 'not interested' ||
+        pipelineLower === 'not intrested';
+
+      setLeads(prev => {
+        const exists = prev.some(l => l._id === freshLead._id);
+        if (exists) {
+          return prev.map(l => (l._id === freshLead._id ? freshLead : l));
+        }
+        if (currentView === 'leads' && !isTerminal) {
+          return [freshLead, ...prev];
+        }
+        return prev;
+      });
+
+      fetchDashboardMeta();
     };
-    return () => ws.close();
-  }, [isAuthenticated, currentUser]);
+
+    socket.on('lead_upsert', handleLeadUpsert);
+    return () => {
+      socket.off('lead_upsert', handleLeadUpsert);
+    };
+  }, [isAuthenticated, currentUser, currentView]);
 
   useEffect(() => {
     if (!isAuthenticated || currentView !== 'dashboard') return;

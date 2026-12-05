@@ -16,6 +16,7 @@ interface FilterPanelProps {
 }
 
 export const COURSES = [
+  "College Internship",
   "GEN AI",
   "Prompt Engineering",
   "AIoT",
@@ -31,7 +32,9 @@ export const COURSES = [
   "Data Analytics",
   "Data Science & AI",
   "Digital Marketing",
-  "Software Testing"
+  "Software Testing",
+  "UI/UX",
+  "Cloud Computing & DevOps"
 ];
 const PROGRAM_TYPES = ["8 Hours", "2 Hours"];
 const PROFESSIONS = ["Job Seeker", "Student", "Working Professional"];
