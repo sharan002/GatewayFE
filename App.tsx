@@ -978,7 +978,14 @@ const App: React.FC = () => {
   const handleUpdateReminder = async (leadId: string, date: string | null) => {
     try {
       setLoading(true);
-      const updated = await apiService.updateLead({ _id: leadId, reminder: date });
+      // Convert the user's local date/time to an absolute UTC ISO string so the server
+      // (different timezone) stores the exact moment the user picked.
+      let reminderValue: string | null = null;
+      if (date) {
+        const local = new Date(date);
+        reminderValue = Number.isNaN(local.getTime()) ? date : local.toISOString();
+      }
+      const updated = await apiService.updateLead({ _id: leadId, reminder: reminderValue });
       const norm = normalizeLead(updated);
       setLeads(prev => prev.map(l => l._id === leadId ? norm : l));
       setReminderLeads(prev => prev.map(l => l._id === leadId ? norm : l));
@@ -2438,7 +2445,7 @@ const App: React.FC = () => {
                                   <div className="p-3 sm:p-4 border-t bg-slate-50 flex items-center justify-between">
                                     <span className="text-[10px] font-bold uppercase tracking-widest text-blue-600 group-hover:text-blue-700 flex items-center gap-1">Open History <Icons.Plus className="w-3 h-3 rotate-45" /></span>
                                     <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                                      <button onClick={() => { const currentVal = lead.reminder ? new Date(parseMongoDate(lead.reminder)).toISOString().slice(0, 16) : ''; const newDate = prompt('Update Follow-up Date (YYYY-MM-DDTHH:MM)', currentVal); if (newDate) handleUpdateReminder(lead._id, newDate); }} className="p-1.5 hover:bg-white rounded-lg text-slate-400 hover:text-slate-800 transition-colors border border-transparent hover:border-slate-200"><Icons.Edit className="w-4 h-4" /></button>
+                                      <button onClick={() => { const currentVal = (() => { if (!lead.reminder) return ''; const d = new Date(parseMongoDate(lead.reminder)); if (Number.isNaN(d.getTime())) return ''; const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; })(); const newDate = prompt('Update Follow-up Date (YYYY-MM-DDTHH:MM)', currentVal); if (newDate) handleUpdateReminder(lead._id, newDate); }} className="p-1.5 hover:bg-white rounded-lg text-slate-400 hover:text-slate-800 transition-colors border border-transparent hover:border-slate-200"><Icons.Edit className="w-4 h-4" /></button>
                                       <button onClick={() => { if (confirm('Clear this reminder?')) handleUpdateReminder(lead._id, null); }} className="p-1.5 hover:bg-white rounded-lg text-slate-400 hover:text-red-500 transition-colors border border-transparent hover:border-red-100"><Icons.Trash className="w-4 h-4" /></button>
                                     </div>
                                   </div>

@@ -83,7 +83,15 @@ const LeadDetails: React.FC<LeadDetailsProps> = ({ lead, users, currentUserRole,
   const handleReminderChange = async (date: string) => {
     try {
       setLoading(true);
-      const updated = await apiService.updateLead({ _id: lead._id, reminder: date || null });
+      // datetime-local gives a timezone-less string ("YYYY-MM-DDTHH:mm"). Convert it to an
+      // absolute UTC ISO string here (browser = user's local timezone, e.g. IST) so the
+      // server doesn't interpret it in its own timezone (US East).
+      let reminderValue: string | null = null;
+      if (date) {
+        const local = new Date(date);
+        reminderValue = Number.isNaN(local.getTime()) ? date : local.toISOString();
+      }
+      const updated = await apiService.updateLead({ _id: lead._id, reminder: reminderValue });
       onUpdate(updated);
     } catch (err) { alert('Reminder update failed'); } finally { setLoading(false); }
   };
