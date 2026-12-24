@@ -1,0 +1,14 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+
+# Signing secrets: keep these out of git and back them up somewhere safe
+keystore.properties
+*.jks
+*.keystore
+*.apk

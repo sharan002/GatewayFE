@@ -700,6 +700,60 @@ const App: React.FC = () => {
   }, [isGroupMode]);
   useEffect(() => { setGroupPickIds(new Set()); }, [currentView]);
 
+  // ── Android app: hardware back button ──
+  // The Minmini CRM Android app calls window.__minminiHandleBack() when the back
+  // button is pressed. It returns true if it closed something or went back a view,
+  // false to let the app exit. Browsers never call this, so the web is unaffected.
+  const viewHistoryRef = useRef<View[]>([]);
+  const lastViewRef = useRef<View>(currentView);
+  const isBackNavigationRef = useRef(false);
+  useEffect(() => {
+    if (lastViewRef.current === currentView) return;
+    if (!isBackNavigationRef.current) {
+      viewHistoryRef.current.push(lastViewRef.current);
+      if (viewHistoryRef.current.length > 30) viewHistoryRef.current.shift();
+    }
+    isBackNavigationRef.current = false;
+    lastViewRef.current = currentView;
+  }, [currentView]);
+
+  const handleAppBackRef = useRef<() => boolean>(() => false);
+  handleAppBackRef.current = () => {
+    if (!isAuthenticated) return false;
+    // Shared modals (components/ui/Modal) close on Escape.
+    if (document.querySelector('[data-app-modal]')) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return true;
+    }
+    if (isMobileMenuOpen) { setIsMobileMenuOpen(false); return true; }
+    if (isMobileActionsOpen) { setIsMobileActionsOpen(false); return true; }
+    if (isProfileDropdownOpen) { setIsProfileDropdownOpen(false); return true; }
+    if (isDateRangeOpen) { setIsDateRangeOpen(false); return true; }
+    if (isCounselorOpen) { setIsCounselorOpen(false); return true; }
+    if (isMessageModalOpen) { setIsMessageModalOpen(false); exitMessagingMode(); return true; }
+    if (isEditModalOpen) { setIsEditModalOpen(false); setEditingLead(null); return true; }
+    if (isAddModalOpen) { setIsAddModalOpen(false); return true; }
+    if (isFilterOpen) { setIsFilterOpen(false); return true; }
+    if (selectedLead) { setSelectedLead(null); return true; }
+    const previousView = viewHistoryRef.current.pop();
+    if (previousView && previousView !== currentView) {
+      isBackNavigationRef.current = true;
+      setCurrentView(previousView);
+      return true;
+    }
+    if (currentView !== 'dashboard') {
+      isBackNavigationRef.current = true;
+      setCurrentView('dashboard');
+      return true;
+    }
+    return false;
+  };
+  useEffect(() => {
+    const w = window as any;
+    w.__minminiHandleBack = () => handleAppBackRef.current();
+    return () => { delete w.__minminiHandleBack; };
+  }, []);
+
   const groupsByLeadId = useMemo(() => {
     const map = new Map<string, LeadGroup[]>();
     for (const g of leadGroups) {

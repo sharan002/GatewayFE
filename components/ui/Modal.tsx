@@ -45,6 +45,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
+      data-app-modal=""
       className="fixed inset-0 z-[10000] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >

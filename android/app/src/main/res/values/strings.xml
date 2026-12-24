@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Minmini CRM</string>
+    <!-- The live web app. The APK always loads this, so every web deploy shows up in the app. -->
+    <string name="app_url" translatable="false">https://gateway.botkovai.in/</string>
+
+    <string name="offline_title">Can\'t reach Minmini CRM</string>
+    <string name="offline_message">Check your internet connection and try again.</string>
+    <string name="retry">Retry</string>
+    <string name="press_back_again">Press back again to exit</string>
+    <string name="update_available">A new version is available</string>
+    <string name="update_now">Update</string>
+    <string name="download_started">Downloading %1$s…</string>
+    <string name="download_saved_title">Download complete</string>
+    <string name="download_saved_message">%1$s was saved to your Downloads folder.</string>
+    <string name="download_failed">Could not save the file</string>
+    <string name="open">Open</string>
+    <string name="ok">OK</string>
+    <string name="no_app_to_open">No app found to open this file. It is in your Downloads folder.</string>
+    <string name="no_app_for_link">No app found to open this link</string>
+    <string name="copied">Copied</string>
+    <string name="choose_file">Choose file</string>
+</resources>
