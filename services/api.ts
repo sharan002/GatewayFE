@@ -3,9 +3,9 @@ import { Lead, DashboardResponse, CombinedCertificateResult, LeadsQueryResponse,
 
 // https://ask4people.in/crmapi
 
-// const BASE_URL = 'http://localhost:8004'
+const BASE_URL = 'http://localhost:8004'
 
-const BASE_URL = 'https://gateway.botkovai.in/crmgateway';
+// const BASE_URL = 'https://gateway.botkovai.in/crmgateway';
 
 const getHeaders = () => {
   const token = localStorage.getItem('crm_token');

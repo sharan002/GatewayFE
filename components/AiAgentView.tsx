@@ -112,8 +112,8 @@ const AiAgentView: React.FC<AiAgentViewProps> = ({ currentUser }) => {
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {activeTab === 'questions'
-                ? 'Appin Technology · 15+ Yrs EduTech Growth & Live Tech Intelligence'
-                : 'AI Business Mentor · Actionable Insights for Appin Technology'}
+                ? 'Gateway Software Solutions · 15+ Yrs EduTech Growth & Live Tech Intelligence'
+                : 'AI Business Mentor · Actionable Insights for Gateway Software Solutions'}
               {currentUser?.name ? ` · ${currentUser.name}` : ''}
             </p>
           </div>
@@ -317,13 +317,13 @@ const AiAgentView: React.FC<AiAgentViewProps> = ({ currentUser }) => {
                     {mentorLoadingUrls[item.sourceUrl] ? (
                       <div className="mt-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
                         <Icons.RefreshCcw className="w-3.5 h-3.5 animate-spin flex-shrink-0" />
-                        <span>Minmini AI is analyzing how this helps Appin Technology &amp; how to implement it...</span>
+                        <span>Minmini AI is analyzing how this helps Gateway Software Solutions &amp; how to implement it...</span>
                       </div>
                     ) : item.mentorPlan ? (
                       <div className="mt-3 p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50 space-y-3">
                         <div>
                           <h4 className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
-                            How This Helps Appin Technology (Minmini AI)
+                            How This Helps Gateway Software Solutions (Minmini AI)
                           </h4>
                           <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
                             {item.mentorPlan.howItHelps}

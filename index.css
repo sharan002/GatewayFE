@@ -508,3 +508,30 @@ html:not(.dark) .bg-slate-50\/50 button.border-b-2 {
   color: #2563eb !important;
   background-color: #ffffff !important;
 }
+
+/* ── Minmini AI Loading Animations & Visual Indicators ───────────── */
+@keyframes ai-orbital-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes ai-sparkle-breathe {
+  0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.85; }
+  50% { transform: scale(1.1) rotate(15deg); opacity: 1; }
+}
+
+.ai-orbital-spin {
+  animation: ai-orbital-spin 2s linear infinite;
+}
+
+.ai-sparkle-breathe {
+  animation: ai-sparkle-breathe 2.5s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

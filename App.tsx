@@ -186,6 +186,7 @@ const App: React.FC = () => {
   const [isAutoAssignConfigOpen, setIsAutoAssignConfigOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileActionsOpen, setIsMobileActionsOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(new Set());
   const [isMessagingMode, setIsMessagingMode] = useState(false);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
@@ -1305,11 +1306,11 @@ const App: React.FC = () => {
       <DailyReminderGate isAuthenticated={isAuthenticated} />
 
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-[9998] md:hidden bg-black/50 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} />
+        <div className="fixed inset-0 z-[9998] md:hidden bg-black/40" onClick={() => setIsMobileMenuOpen(false)} />
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-[50] ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 ${isMobileMenuOpen ? 'flex' : 'hidden'} md:flex flex-col h-full md:h-screen md:shrink-0 rounded-none border-r border-slate-200/80 dark:border-slate-800 shadow-sm md:shadow-none transform transition-all duration-300 md:relative md:inset-auto md:m-0 md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-[9999] md:z-auto ${isSidebarCollapsed ? 'md:w-20 w-72' : 'w-72'} max-w-[85vw] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 ${isMobileMenuOpen ? 'flex' : 'hidden'} md:flex flex-col h-full md:h-screen md:shrink-0 rounded-none border-r border-slate-200/80 dark:border-slate-800 shadow-sm md:shadow-none transform transition-all duration-300 md:relative md:inset-auto md:m-0 md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
       
         {/* Brand Header */}
         <div className={`px-4 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center relative group/header ${isSidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
@@ -1805,45 +1806,22 @@ const App: React.FC = () => {
         </nav>
       </aside>
 
-            {/* Mobile bottom navigation bar */}
-      <nav className="md:hidden fixed z-[9996] left-1/2 -translate-x-1/2 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center gap-1 bg-slate-900/95 backdrop-blur-md border border-slate-700/60 rounded-full shadow-2xl px-1.5 py-1.5 max-w-[calc(100%-1.5rem)]">
-        {mobileNavItems.map(item => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.key}
-              onClick={item.onClick}
-              aria-label={item.label}
-              title={item.label}
-              className={`flex items-center justify-center rounded-full transition-all shrink-0 ${
-                item.active 
-                  ? 'gap-2 px-4 py-3 bg-blue-600 text-white shadow-lg shadow-blue-600/30' 
-                  : 'p-3 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-              }`}
-            >
-              <Icon className="w-5 h-5 shrink-0" />
-              {item.active && <span className="text-xs font-bold whitespace-nowrap">{item.label}</span>}
-            </button>
-          );
-        })}
-        <button
-          onClick={() => setIsMobileMenuOpen(prev => !prev)}
-          aria-label="More"
-          title="More"
-          className={`flex items-center justify-center rounded-full transition-all shrink-0 ${
-            isMobileMenuOpen 
-              ? 'gap-2 px-4 py-3 bg-blue-600 text-white shadow-lg shadow-blue-600/30' 
-              : 'p-3 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-          }`}
-        >
-          <Icons.MoreHorizontal className="w-5 h-5 shrink-0" />
-          {isMobileMenuOpen && <span className="text-xs font-bold whitespace-nowrap">More</span>}
-        </button>
-      </nav>
-
-      <main className="flex-1 flex flex-col overflow-hidden relative min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0 pr-4 sm:pr-6 pl-0 sm:pl-2">
+      <main className="flex-1 flex flex-col overflow-hidden relative min-w-0 pr-4 sm:pr-6 pl-0 sm:pl-2">
         <header className="relative h-20 bg-transparent flex items-center justify-between px-3 sm:px-4 shrink-0 z-40">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
+          <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open menu"
+              title="Open menu"
+              className="md:hidden shrink-0 p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
             <div className="flex flex-col justify-center min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate leading-tight">
                 Vanakkam 🙏 {currentUser?.username || 'User'}
@@ -1934,6 +1912,20 @@ const App: React.FC = () => {
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => setIsMobileSearchOpen(v => !v)}
+              className={`md:hidden w-10 h-10 rounded-full border shadow-sm flex items-center justify-center transition-all ${
+                searchQuery.trim() || isMobileSearchOpen
+                  ? 'bg-blue-50 border-blue-300 text-blue-600 dark:bg-blue-950/40 dark:border-blue-700 dark:text-blue-300'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+              title="Search leads"
+              aria-label="Toggle mobile search"
+            >
+              <Icons.Search className="w-4 h-4" />
+            </button>
+
             <button onClick={() => setIsDark((d: boolean) => !d)} title={isDark ? 'Switch to light mode' : 'Switch to dark mode'} className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-all">
               {isDark ? (
                 <svg className="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
@@ -1997,6 +1989,32 @@ const App: React.FC = () => {
           </div>
         </header>
 
+        {isMobileSearchOpen && (
+          <div className="md:hidden px-3 pb-3 shrink-0 animate-in slide-in-from-top-1 duration-150">
+            <div className="relative w-full">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search student, number, course..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className={`w-full pl-9 ${searchQuery ? 'pr-8' : 'pr-3'} py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm ${/^\+?[\d\s-]+$/.test(searchQuery.trim()) && searchQuery.replace(/\D/g, '').length >= 3 ? 'bg-amber-50 border-amber-400 font-semibold text-amber-900' : ''}`}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                  title="Clear search"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {!isHr && ['dashboard', 'leads', 'transferred', 'reminders', 'not-interested'].includes(currentView) && (
           <div className={`shrink-0 px-4 sm:px-6 pb-4 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 ${selectedLead ? 'hidden lg:flex' : 'flex'}`}>
             <div className="flex items-center gap-2 overflow-visible max-w-full">
@@ -2053,7 +2071,7 @@ const App: React.FC = () => {
                   <Icons.Info className="h-4 w-4" />
                 </button>
 
-                <div className="absolute left-0 top-full z-[9999] mt-2 hidden w-60 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xl group-hover/dotguide:block">
+                <div className="absolute right-0 left-auto sm:left-0 sm:right-auto top-full z-[9999] mt-2 hidden w-60 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xl group-hover/dotguide:block group-focus-within/dotguide:block">
                   <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                     Dot Color Guide
                   </p>
@@ -2439,7 +2457,7 @@ const App: React.FC = () => {
         {isLeadsTableView ? ( 
           <> 
             {currentView !== 'reminders' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 px-4 sm:px-6 pb-4">
+              <div className="flex sm:grid sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 overflow-x-auto no-scrollbar px-2 sm:px-6 pt-1.5 pb-2.5 sm:pb-4 shrink-0">
                 {[
                   {
                     title: 'Total Leads',
@@ -2501,21 +2519,21 @@ const App: React.FC = () => {
                         handleStatusFilterClick('all' as any);
                       }
                     }}
-                    className={`rounded-2xl p-4 border flex flex-col justify-between shadow-[0_6px_18px_rgba(15,23,42,0.04)] min-h-[110px] ${
+                    className={`rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border flex flex-col justify-between shadow-[0_4px_14px_rgba(15,23,42,0.04)] min-w-[125px] sm:min-w-0 shrink-0 sm:shrink min-h-[88px] sm:min-h-[110px] ${
                       isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200/80 text-slate-900'
                     } ${currentView !== 'dashboard' ? 'transition-all hover:shadow-md cursor-pointer' : ''} ${filters.statusFilter === stat.key && currentView !== 'dashboard' ? 'ring-2 ring-blue-500 scale-[1.02]' : ''}`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${stat.bgIcon}`}>
+                    <div className="flex items-center justify-between mb-1 sm:mb-2">
+                      <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center ${stat.bgIcon}`}>
                         {stat.icon}
                       </div>
                     </div>
-                    <div className="mb-1">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-xl sm:text-2xl font-bold tracking-tight">{stat.count}</span>
-                        <span className="text-[11px] font-medium text-slate-400">Students</span>
+                    <div>
+                      <div className="flex items-baseline gap-1 sm:gap-1.5">
+                        <span className="text-lg sm:text-2xl font-bold tracking-tight">{stat.count}</span>
+                        <span className="text-[10px] sm:text-[11px] font-medium text-slate-400">Students</span>
                       </div>
-                      <p className={`text-xs font-semibold mt-0.5 truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      <p className={`text-[11px] sm:text-xs font-semibold mt-0.5 truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                         {stat.title}
                       </p>
                     </div>
@@ -2667,8 +2685,13 @@ const App: React.FC = () => {
 
                 <section className={`min-w-0 rounded-2xl border shadow-sm p-4 sm:p-5 ${isDark ? 'border-slate-700 bg-slate-800 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`} >
                   <div className="flex items-center justify-between gap-3 mb-4">
-                    <h2 className={`font-semibold flex items-center gap-2 ${isDark ? 'text-slate-100' : 'text-slate-900'}`} ><span className="text-blue-500">♧</span> Top Performing Courses</h2>
-                    <span className={`text-xs ${isDark ? 'text-blue-300' : 'text-blue-600'}`} >Top 5</span>
+                    <h2 className={`font-semibold flex items-center gap-2 ${isDark ? 'text-slate-100' : 'text-slate-900'}`} >
+                      <span className="text-blue-500">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                      </span>
+                      Top Performing Courses
+                    </h2>
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isDark ? 'bg-blue-900/40 text-blue-300' : 'bg-blue-50 text-blue-600'}`} >Top 5</span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className={`w-full min-w-[340px] text-xs ${isDark ? "text-slate-200" : "text-slate-700"}`}>

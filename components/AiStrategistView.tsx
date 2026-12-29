@@ -3488,7 +3488,7 @@ const AiStrategistView: React.FC<AiStrategistViewProps> = ({ currentUser }) => {
           <div>
             <h1 className="text-lg font-bold text-slate-900 dark:text-white leading-tight">AI Strategist</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Appin Technology · Marketing Specialist & Growth Intelligence
+              Gateway Software Solutions · Marketing Specialist & Growth Intelligence
               {currentUser?.name ? ` · ${currentUser.name}` : ''}
             </p>
           </div>

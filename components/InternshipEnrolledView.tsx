@@ -1708,7 +1708,7 @@ const handleDeleteLeadById = (id: string) => {
                       </label>
                       <input
                         type="text"
-                        placeholder="e.g. Appin Technology"
+                        placeholder="e.g. Gateway Software Solutions"
                         value={formData.company || ''}
                         onChange={e => handleFieldChange('company', e.target.value)}
                         className="w-full bg-white dark:bg-slate-800 border border-teal-200/90 dark:border-slate-700 text-slate-900 dark:text-white font-semibold text-xs rounded-xl py-2 px-3 focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 transition-all shadow-2xs"
