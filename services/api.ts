@@ -1,5 +1,5 @@
 
-import { Lead, DashboardResponse, CombinedCertificateResult, LeadsQueryResponse, DashboardMetaResponse, FeesStatsResponse, TodayUserActivityResponse, MonthlyReportResponse, PipelineDistributionResponse, UserTargetsResponse, GA4AcquisitionResponse, GA4SessionSourceResponse, GA4OrganicLandingPagesResponse, GA4EngagementOverviewResponse, TempLead, BatchTimetableEntry, CompletedBatchEntry, LeadGroup, LeadGroupsResponse, LeadGroupResponse, LeadGroupMembersResponse, LeadGroupSearchResponse, ReferralGroup, ReferralGroupsResponse, ReferralGroupMembersResponse, WhatsAppBillingSummaryResponse, WhatsAppTemplateUsageResponse, WaTemplate, WaTemplatesResponse, WaTemplateSyncResponse, WaAccountInfo, WaBusinessProfile, WaTemplateAnalyticsResponse } from '../types';
+import { Lead, DashboardResponse, CombinedCertificateResult, LeadsQueryResponse, DashboardMetaResponse, FeesStatsResponse, TodayUserActivityResponse, MonthlyReportResponse, PipelineDistributionResponse, UserTargetsResponse, GA4AcquisitionResponse, GA4SessionSourceResponse, GA4OrganicLandingPagesResponse, GA4EngagementOverviewResponse, TempLead, BatchTimetableEntry, CompletedBatchEntry, LeadGroup, LeadGroupsResponse, LeadGroupResponse, LeadGroupMembersResponse, LeadGroupSearchResponse, ReferralGroup, ReferralGroupsResponse, ReferralGroupMembersResponse, WhatsAppBillingSummaryResponse, WhatsAppTemplateUsageResponse, WaTemplate, WaTemplatesResponse, WaTemplateSyncResponse, WaAccountInfo, WaBusinessProfile, WaTemplateAnalyticsResponse, StatisticInsightsResponse, MasterbotStatisticQuestion, MasterbotStatisticQuestionsResponse } from '../types';
 
 // https://ask4people.in/crmapi
 
@@ -1401,6 +1401,239 @@ export const apiService = {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data?.message || 'Failed to fetch template analytics');
+    return data;
+  },
+
+  // ─── Minmini AI CRM Chat Assistant (Masterbot) ─────────────────────────
+  async sendMasterChat(payload: { sessionId?: string; message: string; origin?: 'chat' | 'statistics' }): Promise<any> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 60000);
+    try {
+      const response = await fetch(`${BASE_URL}/ai/chat`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || data?.message || `Minmini AI request failed (HTTP ${response.status})`);
+      return data;
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        throw new Error('Request timed out. Please try again.');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
+  async getMasterSuggestedQuestions(refresh = false): Promise<{
+    questions: string[];
+    questionPool?: string[];
+    statisticsQuestions?: string[];
+    statisticsPool?: string[];
+    reportQuestions?: string[];
+    reportPool?: string[];
+    cycleKey?: string;
+    cycleLabel?: string;
+    nextSwitchAt?: string;
+    summaryTag?: string;
+  }> {
+    const url = refresh ? `${BASE_URL}/ai/suggested-questions?refresh=1` : `${BASE_URL}/ai/suggested-questions`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Failed to fetch suggested questions');
+    return data;
+  },
+
+  async getMasterChatSessions(): Promise<{ sessions: any[] }> {
+    const response = await fetch(`${BASE_URL}/ai/sessions`, {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Failed to fetch AI sessions');
+    return data;
+  },
+
+  async getMasterChatSession(sessionId: string): Promise<any> {
+    const response = await fetch(`${BASE_URL}/ai/sessions/${sessionId}`, {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Failed to fetch AI session');
+    return data;
+  },
+
+  async deleteMasterChatSession(sessionId: string): Promise<any> {
+    const response = await fetch(`${BASE_URL}/ai/sessions/${sessionId}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Failed to delete AI session');
+    return data;
+  },
+
+  async clearAllMasterChatSessions(): Promise<any> {
+    const response = await fetch(`${BASE_URL}/ai/sessions`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Failed to clear all AI sessions');
+    return data;
+  },
+
+  // ─── AI Strategist ─────────────────────────────────────────────────────
+  async aiStrategistRequest<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
+    const res = await fetch(`${BASE_URL}/ai-strategist${path}`, {
+      method,
+      headers: { ...getHeaders(), ...extraHeaders },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    let data: any = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.message || `Request failed (${res.status})`);
+    }
+    return data as T;
+  },
+
+  // ─── AI Statistics & Pinned Questions ──────────────────────────────────
+  async fetchStatisticInsights(opts?: {
+    fromDate?: string;
+    toDate?: string;
+    counsellor?: string;
+  }): Promise<StatisticInsightsResponse> {
+    const params = new URLSearchParams();
+    if (opts?.fromDate) params.set('fromDate', opts.fromDate);
+    if (opts?.toDate) params.set('toDate', opts.toDate);
+    if (opts?.counsellor) params.set('counsellor', opts.counsellor);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const response = await fetch(`${BASE_URL}/analytics/statistic-insights${qs}`, {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || `Failed to load statistic insights (HTTP ${response.status})`);
+    }
+    return data;
+  },
+
+  async generateAiRandomQuestions(payload: {
+    excludeQuestions: string[];
+    excludeChartKeys: string[];
+    metricsSummary: Record<string, unknown>;
+    refreshCount: number;
+  }): Promise<MasterbotStatisticQuestionsResponse> {
+    const response = await fetch(`${BASE_URL}/ai/random-questions`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Minmini AI failed to generate random questions');
+    }
+    return data;
+  },
+
+  async askMinminiQuestionFollowup(payload: {
+    question: string;
+    category: string;
+    chartType: string;
+    chartKey: string;
+    dataSlice: unknown;
+    followUp: string;
+    history?: { role: 'user' | 'assistant'; text: string }[];
+  }): Promise<{ success: boolean; answer: string }> {
+    const response = await fetch(`${BASE_URL}/ai/question-followup`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Minmini AI could not answer that follow-up');
+    }
+    return data;
+  },
+
+  async fetchPinnedStatisticQuestions(): Promise<{ success: boolean; questions: MasterbotStatisticQuestion[] }> {
+    const response = await fetch(`${BASE_URL}/analytics/statistic-pinned`, {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Failed to load Statistic questions');
+    }
+    return data;
+  },
+
+  async pinStatisticQuestion(
+    question: MasterbotStatisticQuestion
+  ): Promise<{ success: boolean; questions: MasterbotStatisticQuestion[] }> {
+    const response = await fetch(`${BASE_URL}/analytics/statistic-pinned`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ question }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Failed to move question to Statistic');
+    }
+    return data;
+  },
+
+  async unpinStatisticQuestion(
+    chartKey: string
+  ): Promise<{ success: boolean; questions: MasterbotStatisticQuestion[] }> {
+    const response = await fetch(`${BASE_URL}/analytics/statistic-pinned/${encodeURIComponent(chartKey)}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Failed to remove question from Statistic');
+    }
+    return data;
+  },
+
+  async fetchDashboardSummary(
+    payload: {
+      fromDate?: string;
+      toDate?: string;
+      assignedUsers?: string[];
+      refresh?: boolean;
+    },
+    signal?: AbortSignal
+  ): Promise<{
+    success: boolean;
+    insights: Array<{ title: string; detail: string; tag: string }>;
+    scopeLabel?: string;
+  }> {
+    const response = await fetch(`${BASE_URL}/ai/dashboard-summary`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+      signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || `Failed to load dashboard insights (HTTP ${response.status})`);
+    }
     return data;
   },
 };

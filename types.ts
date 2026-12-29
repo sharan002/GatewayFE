@@ -833,3 +833,80 @@ export function expandSourceAliases(sources: string[]): string[] {
   return Array.from(result);
 }
 
+export interface StatisticInsightsResponse {
+  success: boolean;
+  totals: {
+    totalLeads: number;
+    totalEnrolled: number;
+    totalCourseEnrolled?: number;
+    totalInternshipEnrolled?: number;
+    totalActive: number;
+    totalNotInterested: number;
+    totalIrrelevant: number;
+    totalContacted: number;
+    totalQualified: number;
+    totalDemoBooked: number;
+    totalBilled: number;
+    totalPaid: number;
+    totalPending: number;
+    totalOverdue: number;
+  };
+  statusCounts: { Hot: number; Warm: number; Cold: number };
+  topSources: { source: string; total: number; enrolled: number; courseEnrolled?: number; internshipEnrolled?: number; qualified: number; dropped: number; paid: number }[];
+  topCourses: { course: string; total: number; enrolled: number; courseEnrolled?: number; internshipEnrolled?: number; dropped: number; billed: number; paid: number; Hot?: number; Warm?: number; Cold?: number }[];
+  topCounsellors: { counsellor: string; total: number; enrolled: number; courseEnrolled?: number; internshipEnrolled?: number; active: number; closed: number; remarks: number; paid: number; target: number }[];
+  dailyTrend: { period: string; total: number; enrolled: number; courseEnrolled?: number; internshipEnrolled?: number }[];
+  monthlyRevenue: { period: string; billed: number; paid: number; leads: number }[];
+  respBuckets: { label: string; count: number }[];
+  enrolledRemarkBuckets: { label: string; count: number }[];
+  dayHourGrid: number[][];
+  counsellorCourseHeat: {
+    counsellors: string[];
+    courses: string[];
+    rows: { counsellor: string; values: number[] }[];
+  };
+  sourceCourseHeat?: {
+    sources: string[];
+    courses: string[];
+    rows: { source: string; values: number[] }[];
+  };
+  pipelineStageCounts?: { stage: string; count: number }[];
+  courseFeesBoxPlot: { course: string; min: number; q1: number; median: number; q3: number; max: number; count: number }[];
+  stageScoreViolin: { stage: string; count: number; avg: number; bins: number[] }[];
+  courseSparklines: { course: string; total: number; enrolled: number; courseEnrolled?: number; internshipEnrolled?: number; series: number[] }[];
+  sourceMonthlyStacked: {
+    sources: string[];
+    rows: { period: string; values: Record<string, number> }[];
+  };
+  programByStatus: { program: string; Hot: number; Warm: number; Cold: number; enrolled: number }[];
+  sankeySources: { from: string; to: string; value: number }[];
+  sankeyReassigns: { from: string; to: string; value: number }[];
+  reassignTrend: { period: string; count: number }[];
+  batchGantt: { batchId: string; course: string; trainer: string; batchDate: string; students: number }[];
+  cityGeo: { city: string; state: string; lat: number; lng: number; total: number; enrolled: number }[];
+  stateGeo: { state: string; total: number; enrolled: number }[];
+}
+
+export interface MasterbotStatisticQuestion {
+  id: string;
+  chartKey: string;
+  category:
+    | 'Comparison'
+    | 'Trends over time'
+    | 'Composition'
+    | 'Distribution'
+    | 'Relationships'
+    | 'Process and flow'
+    | 'Geographic';
+  chartType: string;
+  question: string;
+  insight: string;
+}
+
+export interface MasterbotStatisticQuestionsResponse {
+  success: boolean;
+  generatedBy: 'masterbot' | 'masterbot-fallback';
+  model?: string;
+  questions: MasterbotStatisticQuestion[];
+}
+

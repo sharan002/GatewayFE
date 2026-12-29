@@ -12,6 +12,10 @@ import InternshipEnrolledView from './components/InternshipEnrolledView';
 import CourseEnrolledView from './components/CourseEnrolledView';
 import MessageModal from './components/MessageModal';
 import LeadAssistantChatbot from './components/LeadAssistantChatbot';
+import MasterChatPanel from './components/ai/MasterChatPanel';
+import AnalyticsView from './components/AnalyticsView';
+import AiAgentView from './components/AiAgentView';
+import AiStrategistView from './components/AiStrategistView';
 import DailyReminderGate from './components/DailyReminderGate';
 import DailyReportView from './components/DailyReportView';
 import NotesView from './components/NotesView';
@@ -32,7 +36,7 @@ import SalesTrainingView from './components/SalesTrainingView';
 import { LeadGroupChips, CreateGroupModal, LeadGroupPopup, GroupsPanel } from './components/LeadGroups';
 import { ReferralGroupsButton, ReferralGroupsPanel, ReferralGroupPopup, ReferralCodeChip } from './components/ReferralGroups';
 
-type View = 'dashboard' | 'leads' | 'transferred' | 'reminders' | 'enrolled' | 'internship-enrolled' | 'fees' | 'not-interested' | 'daily-report' | 'weekly-ai-report' | 'notes' | 'user-management' | 'group-chat' | 'release-notes' | 'google-analytics' | 'bulk-msg' | 'whatsapp-manager' | 'ctwa-ads' | 'batch-timetable' | 'hr-portal' | 'job-enquiry' | 'review-meeting' | 'sales-training';
+type View = 'dashboard' | 'leads' | 'transferred' | 'reminders' | 'enrolled' | 'internship-enrolled' | 'fees' | 'not-interested' | 'daily-report' | 'weekly-ai-report' | 'notes' | 'user-management' | 'group-chat' | 'release-notes' | 'google-analytics' | 'bulk-msg' | 'whatsapp-manager' | 'ctwa-ads' | 'batch-timetable' | 'hr-portal' | 'job-enquiry' | 'review-meeting' | 'sales-training' | 'analytics' | 'ai-agent' | 'ai-strategist';
 
 export interface FilterState {
   courses: string[];
@@ -166,7 +170,7 @@ const App: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentView, setCurrentView] = useState<View>(() => {
     const saved = localStorage.getItem('crm_view') as View;
-    const valid: View[] = ['dashboard', 'transferred', 'reminders', 'enrolled', 'internship-enrolled', 'fees', 'not-interested', 'daily-report', 'notes', 'user-management', 'group-chat', 'release-notes', 'google-analytics', 'bulk-msg', 'whatsapp-manager', 'ctwa-ads', 'batch-timetable', 'hr-portal', 'job-enquiry', 'review-meeting', 'sales-training'];
+    const valid: View[] = ['dashboard', 'transferred', 'reminders', 'enrolled', 'internship-enrolled', 'fees', 'not-interested', 'daily-report', 'notes', 'user-management', 'group-chat', 'release-notes', 'google-analytics', 'bulk-msg', 'whatsapp-manager', 'ctwa-ads', 'batch-timetable', 'hr-portal', 'job-enquiry', 'review-meeting', 'sales-training', 'analytics', 'ai-agent', 'ai-strategist'];
     return valid.includes(saved) ? saved : 'dashboard';
   });
   const [feesInitialLeadId, setFeesInitialLeadId] = useState<string | null>(null);
@@ -212,6 +216,13 @@ const App: React.FC = () => {
   const [leadStats, setLeadStats] = useState<LeadStats | null>(null);
   const [dashboardAnalyticsLeads, setDashboardAnalyticsLeads] = useState<Lead[]>([]);
   const [dashboardCounts, setDashboardCounts] = useState<DashboardCounts | null>(null);
+  const [dashboardSummary, setDashboardSummary] = useState<{
+    insights: Array<{ title: string; detail: string; tag: string }>;
+    scopeLabel: string;
+    loading: boolean;
+    error: string | null;
+  }>({ insights: [], scopeLabel: '', loading: false, error: null });
+  const dashboardSummaryAbortRef = useRef<AbortController | null>(null);
   const [reminderLeads, setReminderLeads] = useState<Lead[]>([]);
   const [isFetchingLeads, setIsFetchingLeads] = useState(false);
   const leadsRequestIdRef = useRef(0);
@@ -301,6 +312,9 @@ const App: React.FC = () => {
     'not-interested': 'Not Interested',
     'daily-report': currentUser?.role === 'admin' ? 'Daily Report' : 'My Report',
     'weekly-ai-report': 'AI Report',
+    analytics: 'AI Statistics',
+    'ai-agent': 'AI Mentor',
+    'ai-strategist': 'AI Strategist',
     notes: 'Notes & Sheet',
     'group-chat': 'Team Chat',
     'release-notes': "What's New",
@@ -617,6 +631,49 @@ const App: React.FC = () => {
     loadDashboardAnalytics();
     return () => { cancelled = true; };
   }, [isAuthenticated, currentView]);
+
+  const loadDashboardSummary = async (refresh = false) => {
+    if (!currentUser) return;
+    if (dashboardSummaryAbortRef.current) dashboardSummaryAbortRef.current.abort();
+    const controller = new AbortController();
+    dashboardSummaryAbortRef.current = controller;
+    setDashboardSummary(prev => ({ ...prev, loading: true, error: null }));
+    try {
+      const res = await apiService.fetchDashboardSummary(
+        {
+          fromDate: filters.fromDate || undefined,
+          toDate: filters.toDate || undefined,
+          assignedUsers: filters.assignedUsers?.length ? filters.assignedUsers : undefined,
+          refresh,
+        },
+        controller.signal
+      );
+      if (!controller.signal.aborted && res?.success) {
+        setDashboardSummary({
+          insights: Array.isArray(res.insights) ? res.insights.slice(0, 3) : [],
+          scopeLabel: res.scopeLabel || '',
+          loading: false,
+          error: null,
+        });
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError' && !controller.signal.aborted) {
+        setDashboardSummary(prev => ({
+          ...prev,
+          loading: false,
+          error: err?.message || 'Could not load Masterbot insights.',
+        }));
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated || currentView !== 'dashboard' || !currentUser) return;
+    loadDashboardSummary(false);
+    return () => {
+      if (dashboardSummaryAbortRef.current) dashboardSummaryAbortRef.current.abort();
+    };
+  }, [isAuthenticated, currentView, currentUser, filters.fromDate, filters.toDate, filters.assignedUsers]);
 
   const handleStatusFilterClick = (status: 'hot' | 'warm' | 'cold' | 'no-remarks' | 'responded' | 'qualified') => {
     setFilters(prev => ({
@@ -1482,6 +1539,54 @@ const App: React.FC = () => {
             </button>
           )}
 
+          {/* AI Statistics */}
+          {!isHr && (
+            <button 
+              onClick={() => { setCurrentView('analytics'); setIsMobileMenuOpen(false); }} 
+              title={isSidebarCollapsed ? 'AI Statistics' : undefined}
+              className={`w-full flex items-center gap-3.5 px-3 py-2 rounded-xl transition-all font-medium text-[13.5px] ${
+                currentView === 'analytics' 
+                  ? 'bg-[#eef2ff] dark:bg-indigo-950/40 text-[#4338ca] dark:text-indigo-300 font-bold' 
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              } ${isSidebarCollapsed ? 'justify-center' : ''}`}
+            >
+              <Icons.BarChart2 className="w-5 h-5 flex-shrink-0 text-indigo-500 dark:text-indigo-400" />
+              {!isSidebarCollapsed && <span className="truncate">AI Statistics</span>}
+            </button>
+          )}
+
+          {/* AI Mentor */}
+          {!isHr && (
+            <button 
+              onClick={() => { setCurrentView('ai-agent'); setIsMobileMenuOpen(false); }} 
+              title={isSidebarCollapsed ? 'AI Mentor' : undefined}
+              className={`w-full flex items-center gap-3.5 px-3 py-2 rounded-xl transition-all font-medium text-[13.5px] ${
+                currentView === 'ai-agent' 
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold' 
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              } ${isSidebarCollapsed ? 'justify-center' : ''}`}
+            >
+              <Icons.Bot className="w-5 h-5 flex-shrink-0 text-emerald-500 dark:text-emerald-400" />
+              {!isSidebarCollapsed && <span className="truncate">AI Mentor</span>}
+            </button>
+          )}
+
+          {/* AI Strategist */}
+          {!isHr && (
+            <button 
+              onClick={() => { setCurrentView('ai-strategist'); setIsMobileMenuOpen(false); }} 
+              title={isSidebarCollapsed ? 'AI Strategist' : undefined}
+              className={`w-full flex items-center gap-3.5 px-3 py-2 rounded-xl transition-all font-medium text-[13.5px] ${
+                currentView === 'ai-strategist' 
+                  ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold' 
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              } ${isSidebarCollapsed ? 'justify-center' : ''}`}
+            >
+              <Icons.TrendingUp className="w-5 h-5 flex-shrink-0 text-amber-500 dark:text-amber-400" />
+              {!isSidebarCollapsed && <span className="truncate">AI Strategist</span>}
+            </button>
+          )}
+
           {/* Sales Training */}
           {!isHr && (
             <button 
@@ -1748,7 +1853,7 @@ const App: React.FC = () => {
               </p>
             </div>
 
-            {!isDailyReportView && currentView !== 'notes' && currentView !== 'user-management' && currentView !== 'hr-portal' && currentView !== 'job-enquiry' && currentView !== 'review-meeting' && currentView !== 'sales-training' && currentView !== 'group-chat' && currentView !== 'bulk-msg' && currentView !== 'whatsapp-manager' && currentView !== 'ctwa-ads' && (
+            {!isDailyReportView && currentView !== 'notes' && currentView !== 'user-management' && currentView !== 'hr-portal' && currentView !== 'job-enquiry' && currentView !== 'review-meeting' && currentView !== 'sales-training' && currentView !== 'group-chat' && currentView !== 'bulk-msg' && currentView !== 'whatsapp-manager' && currentView !== 'ctwa-ads' && currentView !== 'analytics' && currentView !== 'ai-agent' && currentView !== 'ai-strategist' && (
               <div className="relative max-w-xs w-full hidden md:block ml-2">
                 <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
                 <input 
@@ -2633,12 +2738,92 @@ const App: React.FC = () => {
                   </div>
                 </section>
 
-                <section className={`min-w-0 min-h-[220px] rounded-2xl border shadow-sm p-5 sm:p-7 flex flex-col justify-between ${isDark ? 'border-slate-700 bg-slate-800 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`} >
+                <section className={`min-w-0 rounded-2xl border shadow-sm p-4 sm:p-5 flex flex-col justify-between ${isDark ? 'border-slate-700 bg-slate-800 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}>
                   <div>
-                    <h2 className={`font-semibold ${isDark ? "text-slate-100" : "text-slate-900"}`}>AI Generated Summary</h2>
-                    <p className={`mt-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Insights and recommendations will appear here.</p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className={`font-semibold ${isDark ? "text-slate-100" : "text-slate-900"}`}>AI Generated Summary</h2>
+                        <p className={`mt-0.5 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {dashboardSummary.scopeLabel || 'Masterbot CRM insights'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => loadDashboardSummary(true)}
+                        disabled={dashboardSummary.loading}
+                        title="Refresh insights"
+                        className={`shrink-0 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                          isDark
+                            ? 'border-slate-600 text-slate-300 hover:bg-slate-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <svg
+                          className={`w-3.5 h-3.5 ${dashboardSummary.loading ? 'animate-spin' : ''}`}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>Refresh</span>
+                      </button>
+                    </div>
+
+                    {dashboardSummary.loading && dashboardSummary.insights.length === 0 ? (
+                      <div className="mt-4 space-y-2.5">
+                        {[0, 1, 2].map(i => (
+                          <div
+                            key={i}
+                            className={`h-12 rounded-xl animate-pulse ${isDark ? 'bg-slate-700/60' : 'bg-slate-100'}`}
+                          />
+                        ))}
+                      </div>
+                    ) : dashboardSummary.error && dashboardSummary.insights.length === 0 ? (
+                      <p className={`mt-3 text-sm ${isDark ? 'text-rose-400' : 'text-rose-600'}`}>
+                        {dashboardSummary.error}
+                      </p>
+                    ) : dashboardSummary.insights.length > 0 ? (
+                      <div className="mt-4 space-y-2.5">
+                        {dashboardSummary.insights.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className={`rounded-xl border px-3.5 py-2.5 ${
+                              isDark ? 'border-slate-700 bg-slate-900/50' : 'border-slate-100 bg-slate-50/70'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`text-xs font-semibold ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+                                {idx + 1}. {item.title}
+                              </span>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  item.tag === 'Priority'
+                                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                                    : item.tag === 'Conversion'
+                                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                    : item.tag === 'Follow-up'
+                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                                    : 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
+                                }`}
+                              >
+                                {item.tag}
+                              </span>
+                            </div>
+                            <p className={`mt-1 text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                              {item.detail}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={`mt-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                        Insights and recommendations will appear here.
+                      </p>
+                    )}
                   </div>
-                  <div className="flex justify-end"><span className="text-amber-300 text-4xl">✦</span></div>
+                  <div className="flex justify-end mt-2"><span className="text-amber-300 text-4xl">✦</span></div>
                 </section>
               </div>
             ) : (
@@ -2994,6 +3179,12 @@ const App: React.FC = () => {
           <ReviewMeetingView />
         ) : currentView === 'sales-training' ? (
           <SalesTrainingView currentUser={currentUser} />
+        ) : currentView === 'analytics' ? (
+          <AnalyticsView currentUser={currentUser} />
+        ) : currentView === 'ai-agent' ? (
+          <AiAgentView currentUser={currentUser} />
+        ) : currentView === 'ai-strategist' ? (
+          <AiStrategistView currentUser={currentUser} />
         ) : currentView === 'google-analytics' ? (
           <GoogleAnalyticsView />
         ) : currentView === 'group-chat' ? (
@@ -3026,6 +3217,14 @@ const App: React.FC = () => {
       <LeadFormModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onSubmit={handleAddLead} title="Register New Lead" branches={currentUser?.role === 'admin' ? branchList : undefined} />
       <LeadFormModal key={editingLead?._id ?? 'edit'} isOpen={isEditModalOpen} onClose={() => { setIsEditModalOpen(false); setEditingLead(null); }} onSubmit={async (d) => { try { setLoading(true); await apiService.editLeadDetails(d); setIsEditModalOpen(false); await fetchDashboardMeta(); await fetchLeadsForCurrentView({ forceLoadAll: true }); } finally { setLoading(false); } }} initialData={editingLead} title="Edit Lead Details" currentUserRole={currentUser?.role} branches={currentUser?.role === 'admin' ? branchList : undefined} />
       <LeadAssistantChatbot leads={leads} openLeadId={assistantOpenLeadId} onClose={() => setAssistantOpenLeadId(null)} />
+
+      {/* ─── Minmini AI Floating Assistant (Masterbot, Admin Only) ─── */}
+      {currentUser?.role === 'admin' && (
+        <MasterChatPanel
+          currentUser={currentUser}
+          onOpenLead={(id) => openLeadDetails(id)}
+        />
+      )}
 
       {isGroupsPanelOpen && (
         <GroupsPanel
